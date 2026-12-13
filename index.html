@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Календарь</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <!-- iOS PWA поддержка -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -49,6 +49,23 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#3b82f6;box-sh
 .btn.gh{background:var(--card);color:var(--tx);border-color:var(--bd)}.btn:hover{background:var(--ach);border-color:var(--ach);color:#fff}
 .chk{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:16px}.chk input{width:20px;height:20px;margin:0}
 [hidden]{display:none!important}
+.frow span{float:right;font-weight:600}.frow{border-color:var(--ac)}.tabs button{font-size:13px;padding:9px 2px}.big{font-size:26px}.wk{display:flex;justify-content:space-between;font-size:17px;margin-bottom:4px}.wk span{font-weight:600}html,body{overflow-x:hidden}input,textarea,select{font-size:16px}input[type=date],input[type=time]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px}.row>label{min-width:0}.sheet{overflow-x:hidden}.tabs button{min-width:0;white-space:normal;line-height:1.15}
+.cell{position:relative}.hd{position:absolute;top:2px;right:3px;font-size:11px;font-style:normal;line-height:1}
+.top .tb{display:flex;gap:6px;position:relative;z-index:1}.top.nyb{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));border-radius:16px;padding:14px;box-shadow:0 6px 20px -4px rgba(20,69,61,.4)}.nyb h1{position:relative;z-index:1;color:#fff}.nyb .ib{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4);box-shadow:none}
+.flk{position:absolute;top:-14px;color:#fff;opacity:.85;pointer-events:none;font-style:normal;animation:fall linear infinite}
+@keyframes fall{0%{transform:translate(0,0)}50%{transform:translate(10px,40px)}100%{transform:translate(-6px,95px)}}
+@media(prefers-reduced-motion:reduce){.flk{animation:none}}
+:root{transition:background-color .3s ease}body,.card,.cell,.tabs,.ib,.btn,.top{transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+:root[data-thm] .cell.today{border-color:var(--ring)}
+:root[data-thm] .cell.hol{box-shadow:inset 0 0 0 2px var(--ring)}
+:root[data-thm] .cell.hol:not([class*=" s-"]){background:linear-gradient(180deg,var(--lt),var(--card))}
+:root[data-thm] .nav b{color:var(--ac)}
+:root[data-thm] .card.bal{position:relative;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border-color:var(--ring)}
+:root[data-thm] .card.bal div{color:#fff!important}
+:root[data-thm] .card.bal::after{content:var(--deco);position:absolute;right:14px;top:10px;font-size:26px}
+:root[data-thm] .card.bal .btn{background:#fff;border-color:#fff;color:#111827}
+.nyb h1{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.thl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.thb{border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px;cursor:pointer;text-align:left;font-size:14px}.thb.on{border-color:var(--ac);background:var(--lt);font-weight:600}
 </style>
 </head>
 <body>
@@ -73,23 +90,126 @@ function upc(){const nw=new Date(),tk=iso(nw),tm=iso(new Date(nw.getTime()+864e5
   h+=`<button class="ev o-${e.o}" data-e="${e.id}"><b>${e.ad?'Весь день':(e.s||'')+(e.e?'–'+e.e:'')}</b> ${esc(e.t)}${e.r?' 🔔':''}<br><small>${OW[e.o]}${e.n?' · '+esc(e.n):''}</small></button>`});
  return `<div class="card"><b>🔔 Ближайшие события</b>${h||'<p style="color:var(--mut);margin:8px 0 0">Впереди ничего не запланировано</p>'}</div>`}
 function render(){
+ applyTheme();
+ if(tab==='f'){renderFin();return}
  const first=(new Date(Y,M,1).getDay()+6)%7,n=new Date(Y,M+1,0).getDate(),td=iso(new Date());
  let g=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div class="wd">${x}</div>`).join('')+'<div></div>'.repeat(first);
  for(let d=1;d<=n;d++){const k=Y+'-'+p2(M+1)+'-'+p2(d),wd=(first+d-1)%7;let c='cell',h=`<span class="dn">${d}</span>`;
   if(tab==='w'){const r=wl[k],s=r?r.s:(wd>4?'W':'');if(s)c+=' '+ST[s][1];if(r&&r.s==='P')h+=`<small>${r.h} ч</small>`;if(r&&r.r)h+='<small>📝</small>'}
   else{const es=evs(k);h+=es.slice(0,2).map(e=>`<i class="pill o-${e.o}" data-e="${e.id}">${esc(e.t)}</i>`).join('')+(es.length>2?`<small>+${es.length-2}</small>`:'');if(k===sel)c+=' sel'}
-  if(k===td)c+=' today';g+=`<button class="${c}" data-d="${k}">${h}</button>`}
+  if(k===td)c+=' today';const hl=hol(k);if(hl){c+=' hol';h+=`<i class="hd">${hl[0]}</i>`}g+=`<button class="${c}" data-d="${k}"${hl?` title="${hl[1]}"`:''}>${h}</button>`}
  const leg=tab==='w'?`<div class="leg"><span><i style="background:var(--f)"></i>Полный</span><span><i style="background:var(--p)"></i>Неполный</span><span><i style="background:var(--w)"></i>Выходной</span><span><i style="background:var(--o)"></i>Отгул / больничный</span></div>`:`<div class="leg"><span><i style="background:var(--n)"></i>Она</span><span><i style="background:var(--i)"></i>Он</span><span><i style="background:var(--b)"></i>Вместе</span></div>`;
  let low='';
  if(tab==='w'){let t=0,dd=0;for(const k in wl)if(k.startsWith(Y+'-'+p2(M+1))){const r=wl[k];if(r.s==='F'){dd++;t+=FULL}else if(r.s==='P'){dd++;t+=+r.h||0}}low=`<div class="card">Отмечено рабочих дней: <b>${dd}</b>. Часов (полный день = ${FULL}): <b>${t}</b></div>`}
- else{const es=evs(sel);low=`<div class="card"><b>${fmt(sel)}</b>${es.length?es.map(e=>`<button class="ev o-${e.o}" data-e="${e.id}"><b>${e.ad?'Весь день':(e.s||'')+(e.e?'–'+e.e:'')}</b> ${esc(e.t)}${e.r?' 🔔':''}<br><small>${OW[e.o]}${e.n?' · '+esc(e.n):''}</small></button>`).join(''):'<p style="color:var(--mut);margin:8px 0 0">Событий нет</p>'}</div><button id="fab" data-a="add">+</button>`}
- app.innerHTML=`<div class="top"><h1>${tab==='w'?'Рабочий календарь':'Общий календарь'}</h1><button class="ib" data-a="today">Сегодня</button></div>
- <div class="tabs"><button data-t="w" class="${tab==='w'?'on':''}">Рабочий календарь</button><button data-t="s" class="${tab==='s'?'on':''}">Общий календарь сит</button></div>
- <div class="nav"><button class="ib" data-a="pv">‹</button><b>${MN[M]} ${Y}</b><button class="ib" data-a="nx">›</button></div><div class="grid">${g}</div>${leg}${low}${tab==='s'?upc():''}`}
+ else{const es=evs(sel);low=`<div class="card"><b>${fmt(sel)}</b>${hol(sel)?`<div style="margin-top:2px;color:var(--ac);font-weight:600">${hol(sel)[0]} ${hol(sel)[1]}</div>`:''}${es.length?es.map(e=>`<button class="ev o-${e.o}" data-e="${e.id}"><b>${e.ad?'Весь день':(e.s||'')+(e.e?'–'+e.e:'')}</b> ${esc(e.t)}${e.r?' 🔔':''}<br><small>${OW[e.o]}${e.n?' · '+esc(e.n):''}</small></button>`).join(''):'<p style="color:var(--mut);margin:8px 0 0">Событий нет</p>'}</div><button id="fab" data-a="add">+</button>`}
+ app.innerHTML=`${topH(tab==='w'?'Рабочий календарь':'Общий календарь')}
+ ${tabsH()}
+ <div class="nav"><button class="ib" data-a="pv">‹</button><b>${ny()&&M===11?'🎄 ':''}${MN[M]} ${Y}</b><button class="ib" data-a="nx">›</button></div><div class="grid">${g}</div>${leg}${low}${tab==='s'?upc():''}`}
+const FM=n=>(Math.round(n*100)/100).toFixed(2)+' €',PN={he:'Он',she:'Она'},MT={e:'💵 Efectivo',t:'💳 Tarjeta'};
+let fin=ld('fin',[]),bills=ld('bills',{}),bcat=ld('bcat',[]);
+const BC=()=>['Свет','Газ','Аренда','Интернет','Парковка',...bcat];
+const mkey=()=>Y+'-'+p2(M+1),pmk=()=>{const d=new Date(Y,M-1,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
+const defDate=()=>{const n=iso(new Date());return n.startsWith(mkey())?n:mkey()+'-01'};
+const fseg=(id,o,cur)=>`<div class="seg" id="${id}">${o.map(([v,l])=>`<button data-v="${v}" class="${v===cur?'on':''}">${l}</button>`).join('')}</div>`;
+const fsel=i=>document.querySelector('#'+i+' .on').dataset.v;
+const tabsH=()=>`<div class="tabs"><button data-t="w" class="${tab==='w'?'on':''}">Рабочий календарь</button><button data-t="s" class="${tab==='s'?'on':''}">Общий календарь сит</button><button data-t="f" class="${tab==='f'?'on':''}">💶 Финансы</button></div>`;
+function finCalc(){const mk=mkey();let hs=0,ss=0,hl=0,sl=0,tot=0,open=0;const bm={e:0,t:0},sh={};
+ fin.filter(x=>x.d.startsWith(mk)).forEach(x=>{
+  if(x.type==='sh'){tot+=x.a;bm[x.m||'t']+=x.a;sh[x.t]=(sh[x.t]||0)+x.a;if(!x.s){open++;x.p==='he'?hs+=x.a:ss+=x.a}}
+  else if(!x.s){open++;x.p==='he'?hl+=x.a:sl+=x.a}});
+ const bb=bills[mk]||{};
+ Object.keys(bb).forEach(n=>{const b=bb[n];if(b.paid&&b.a>0){tot+=b.a;bm[b.m||'t']+=b.a;sh[n]=(sh[n]||0)+b.a;if(!b.s){open++;b.p==='he'?hs+=b.a:ss+=b.a}}});
+ return{tot,bm,sh,open,net:(hs-ss)/2+hl-sl}}
+function renderFin(){
+ const mk=mkey(),c=finCalc(),net=Math.round(c.net*100)/100,bb=bills[mk]||{},pb=bills[pmk()]||{};
+ const bal=net>0?`Она должна Ему: <b>${FM(net)}</b>`:net<0?`Он должен Ей: <b>${FM(-net)}</b>`:'Баланс сведён: <b>0 €</b>';
+ const brows=BC().map(n=>{const b=bb[n],pa=pb[n]&&pb[n].a;return `<button class="ev frow" data-f="bill" data-n="${esc(n)}"><b>${esc(n)}</b> <span>${b&&b.a?FM(b.a):(pa?'≈ '+FM(pa):'—')}</span><br><small>${b&&b.paid?'✅ Оплачено · '+PN[b.p]+' · '+MT[b.m||'t']:'⏳ Ожидает оплаты'}</small></button>`}).join('');
+ const list=fin.filter(x=>x.d.startsWith(mk)&&!x.g).sort((a,b)=>b.d.localeCompare(a.d));
+ const hist=list.map(x=>`<button class="ev frow ${x.type==='loan'?'o-B':''}" data-f="tx" data-id="${x.id}"><b>${x.type==='loan'?'🤝':'🛒'} ${esc(x.t||(x.type==='loan'?'Долг':'Расход'))}</b> <span>${FM(x.a)}</span><br><small>${x.d.slice(8)}.${x.d.slice(5,7)} · ${MT[x.m]||''} · ${x.type==='loan'?(x.p==='he'?'Он одолжил Ей':'Она одолжила Ему'):'платил(а): '+PN[x.p]}${x.s?' · ✔ погашено':''}</small></button>`).join('');
+ const top=Object.entries(c.sh).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,v])=>`${esc(n)} ${FM(v)}`).join(' · ');
+ app.innerHTML=`${topH('Финансы')}${tabsH()}
+ <div class="nav"><button class="ib" data-a="pv">‹</button><b>${ny()&&M===11?'🎄 ':''}${MN[M]} ${Y}</b><button class="ib" data-a="nx">›</button></div>
+ <div class="card bal"><div style="color:var(--mut);font-size:14px">Всего потрачено за месяц</div><div class="big"><b>${FM(c.tot)}</b></div><div style="margin-top:8px;font-size:18px">${bal}</div>${c.open?'<button class="btn" data-f="settle" style="width:100%;margin-top:12px">Свести баланс / Погасить долг</button>':''}</div>
+ ${groceries()}<div class="card"><b>Ежемесячные счета</b>${brows}<button class="btn gh" data-f="cat" style="width:100%;margin-top:10px">+ Своя категория</button></div>
+ <div class="card"><b>Статистика</b><div style="margin-top:6px">💳 Tarjeta: <b>${FM(c.bm.t)}</b> · 💵 Efectivo: <b>${FM(c.bm.e)}</b></div>${top?`<div style="margin-top:4px;color:var(--mut);font-size:14px">Топ: ${top}</div>`:''}</div>
+ <div class="card"><b>История операций</b>${hist||'<p style="color:var(--mut);margin:8px 0 0">В этом месяце операций нет</p>'}</div><button id="fab" data-f="add">+</button>`}
+function groceries(){const f2=d=>p2(d.getDate())+'.'+p2(d.getMonth()+1),td=iso(new Date()),ms=new Date(Y,M,1),me=new Date(Y,M+1,0);
+ const ws=new Date(Y,M,1);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));let h='';
+ while(ws<=me){const we=new Date(ws);we.setDate(we.getDate()+6);const a=iso(ws),b=iso(we);
+  const it=fin.filter(x=>x.g&&x.d>=a&&x.d<=b).sort((p,q)=>p.d.localeCompare(q.d)),tot=it.reduce((s,x)=>s+x.a,0),st={};it.forEach(x=>{st[x.t]=(st[x.t]||0)+x.a});
+  const dd=td>=a&&td<=b?td:(ws<ms?iso(ms):a);
+  h+=`<div class="card"><div class="wk"><b>${f2(ws)}–${f2(we)}.${String(we.getFullYear()).slice(2)}</b><span>${FM(tot)}</span></div>${Object.keys(st).length?`<div style="color:var(--mut);font-size:13px">${Object.entries(st).map(([n,v])=>esc(n)+' '+FM(v)).join(' · ')}</div>`:''}${it.map(x=>`<button class="ev frow" data-f="tx" data-id="${x.id}"><b>${esc(x.t)}</b> <span>${FM(x.a)}</span><br><small>${x.d.slice(8)}.${x.d.slice(5,7)} · ${MT[x.m]||''} · платил(а): ${PN[x.p]}${x.s?' · ✔ погашено':''}</small></button>`).join('')}<button class="btn gh" data-f="gadd" data-d="${dd}" style="width:100%;margin-top:10px">+ Покупка</button></div>`;
+  ws.setDate(ws.getDate()+7)}
+ return `<h2 style="font-size:18px;margin:18px 2px 0">🥦 Продукты по неделям</h2>`+h}
+function finClick(e){const t=e.target.closest('[data-f]');if(!t)return false;const f=t.dataset.f;
+ if(f==='add')txModal('');else if(f==='gadd')txModal('',{d:t.dataset.d,g:1});else if(f==='tx')txModal(t.dataset.id);else if(f==='bill')billModal(t.dataset.n);
+ else if(f==='settle')openM(`<h3>Свести баланс?</h3><p>Все операции и оплаченные счета за ${MN[M]} ${Y} будут помечены как погашенные, а долг обнулится.</p><div class="row"><button class="btn gh" data-a="fclose">Отмена</button><button class="btn" data-a="fsettle">Подтвердить</button></div>`)
+ else if(f==='cat')openM(`<h3>Новая категория</h3><label>Название<input id="f-cn" type="text" placeholder="Например: Страховка"></label><div class="row"><button class="btn" data-a="csave">Добавить</button></div>`);
+ return true}
+function txModal(id,pre){const x=fin.find(y=>y.id===id)||{type:'sh',d:(pre&&pre.d)||defDate(),p:'he',m:'t',a:'',t:'',g:pre&&pre.g},sh=x.type==='sh';
+ openM(`<h3>${id?'Редактирование':'Новая операция'}</h3>${id?'':fseg('f-type',[['sh','🛒 Расход 50/50'],['loan','🤝 Долг']],x.type)}
+ <label class="o-sh" ${sh?'':'hidden'}>Магазин / название<input id="f-t" type="text" list="f-dl" value="${esc(sh?x.t:'')}" placeholder="Mercadona"></label>
+ <datalist id="f-dl">${[...new Set(fin.filter(y=>y.type==='sh').map(y=>y.t))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <label class="chk o-sh" ${sh?'':'hidden'} style="margin-top:12px"><input id="f-g" type="checkbox" ${x.g?'checked':''}> 🥦 Продукты (показывать по неделям)</label>
+ <label class="o-loan" ${sh?'hidden':''}>Комментарий<input id="f-c" type="text" value="${esc(sh?'':x.t)}" placeholder="На что одолжили"></label>
+ <label>Сумма, €<input id="f-a" type="text" inputmode="decimal" value="${x.a}" placeholder="0.00"></label>
+ <label>Способ</label>${fseg('f-m',[['e','💵 Efectivo'],['t','💳 Tarjeta']],x.m||'t')}
+ <label class="o-sh" ${sh?'':'hidden'}>Кто платил</label><div class="o-sh" ${sh?'':'hidden'}>${fseg('f-ps',[['he','Он'],['she','Она']],x.p)}</div>
+ <label class="o-loan" ${sh?'hidden':''}>Направление</label><div class="o-loan" ${sh?'hidden':''}>${fseg('f-pl',[['he','Он одолжил Ей'],['she','Она одолжила Ему']],x.p)}</div>
+ <label>Дата<input id="f-d" type="date" value="${x.d}"></label>
+ <div class="row">${id?`<button class="btn gh" data-a="fdel" data-id="${id}">Удалить</button>`:''}<button class="btn" data-a="fsave" data-id="${id||''}" data-ty="${x.type}">Сохранить</button></div>`)}
+function billModal(n){const mk=mkey(),b=(bills[mk]||{})[n]||{},pv=(bills[pmk()]||{})[n];
+ openM(`<h3>${esc(n)} · ${MN[M]}</h3><label>Сумма, €<input id="f-a" type="text" inputmode="decimal" value="${b.a||''}" placeholder="${pv&&pv.a?'в прошлом месяце: '+pv.a:'0.00'}"></label>
+ <label>Кто платил</label>${fseg('f-ps',[['he','Он'],['she','Она']],b.p||'he')}<label>Способ</label>${fseg('f-m',[['e','💵 Efectivo'],['t','💳 Tarjeta']],b.m||'t')}
+ <label class="chk" style="margin-top:14px"><input id="f-paid" type="checkbox" ${b.paid?'checked':''}> Оплачено</label>
+ <div class="row"><button class="btn gh" data-a="breset" data-n="${esc(n)}">Сбросить</button><button class="btn" data-a="bsave" data-n="${esc(n)}">Сохранить</button></div>`)}
+function finModal(e){const t=e.target,sg=t.closest('.seg[id^="f-"]');
+ if(sg&&t.dataset.v){sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));if(sg.id==='f-type'){document.querySelectorAll('.o-sh').forEach(x=>x.hidden=t.dataset.v!=='sh');document.querySelectorAll('.o-loan').forEach(x=>x.hidden=t.dataset.v!=='loan')}return true}
+ const a=t.dataset.a;if(!a||!(a[0]==='f'||a[0]==='b'||a==='csave'))return false;const mk=mkey(),num=v=>parseFloat(String(v).replace(',','.'));
+ if(a==='fclose')closeM();
+ else if(a==='fsave'){const id=t.dataset.id,ty=id?t.dataset.ty:fsel('f-type'),amt=num(val('f-a').value);if(!(amt>0)){val('f-a').focus();return true}
+  const title=(ty==='sh'?val('f-t'):val('f-c')).value.trim();if(ty==='sh'&&!title){val('f-t').focus();return true}
+  const old=fin.find(y=>y.id===id),o={id:id||'f'+Date.now(),type:ty,d:val('f-d').value||defDate(),t:title,a:amt,p:fsel(ty==='sh'?'f-ps':'f-pl'),m:fsel('f-m'),g:ty==='sh'&&val('f-g').checked,s:old?old.s:false};
+  fin=fin.filter(y=>y.id!==o.id).concat(o);sv('fin',fin);Y=+o.d.slice(0,4);M=+o.d.slice(5,7)-1;closeM();render()}
+ else if(a==='fdel'){fin=fin.filter(y=>y.id!==t.dataset.id);sv('fin',fin);closeM();render()}
+ else if(a==='bsave'){const n=t.dataset.n,paid=val('f-paid').checked,amt=num(val('f-a').value)||0;if(paid&&!(amt>0)){val('f-a').focus();return true}
+  bills[mk]=bills[mk]||{};const old=bills[mk][n]||{};bills[mk][n]={a:amt,p:fsel('f-ps'),m:fsel('f-m'),paid,s:paid&&old.s?true:false};sv('bills',bills);closeM();render()}
+ else if(a==='breset'){if(bills[mk])delete bills[mk][t.dataset.n];sv('bills',bills);closeM();render()}
+ else if(a==='fsettle'){fin.forEach(x=>{if(x.d.startsWith(mk))x.s=true});const bb=bills[mk]||{};Object.keys(bb).forEach(n=>{if(bb[n].paid)bb[n].s=true});sv('fin',fin);sv('bills',bills);closeM();render()}
+ else if(a==='csave'){const n=val('f-cn').value.trim();if(n&&!BC().includes(n)){bcat.push(n);sv('bcat',bcat)}closeM();render()}
+ return true}
+const hol=k=>HOL[k.slice(5)];
+const THM=[
+{ac:'#1d4e9e',ach:'#153a78',lt:'#e8f1fb',bg:'#f2f7fc',g1:'#1e3a6e',g2:'#3b6db3',ring:'#94a3b8',d:'❄️',n:'Январь · морозное утро'},
+{ac:'#5a3470',ach:'#43275a',lt:'#f4ecf8',bg:'#fbf6f1',g1:'#3b2a6b',g2:'#b0506a',ring:'#e5766d',d:'💘',n:'Февраль · зимний уют'},
+{ac:'#2f7d5b',ach:'#1f5c42',lt:'#e8f6ef',bg:'#f3faf5',g1:'#3a8f6a',g2:'#5aa47c',ring:'#f2b134',d:'🌱',n:'Март · пробуждение'},
+{ac:'#0e7490',ach:'#155e75',lt:'#e0f4f8',bg:'#f1fafc',g1:'#0e7490',g2:'#8a72c8',ring:'#d986c4',d:'🌷',n:'Апрель · дождь и цветение'},
+{ac:'#3f7d20',ach:'#2f5f18',lt:'#eef7e1',bg:'#fbfaf0',g1:'#4f9a2b',g2:'#b9892a',ring:'#ec6fa0',d:'🌸',n:'Май · цветущий май'},
+{ac:'#0b78b5',ach:'#075985',lt:'#e0f2fe',bg:'#f0f9ff',g1:'#0b78b5',g2:'#0aa5c4',ring:'#f5b301',d:'☀️',n:'Июнь · начало лета'},
+{ac:'#0a4f8f',ach:'#083c6e',lt:'#e6f0fa',bg:'#fff8ef',g1:'#0a4f8f',g2:'#e2573f',ring:'#f97316',d:'🏖️',n:'Июль · разгар лета'},
+{ac:'#b4532a',ach:'#8e3f1e',lt:'#fdeee3',bg:'#fff6ec',g1:'#b4532a',g2:'#d9822b',ring:'#5b6b2e',d:'🌅',n:'Август · закаты'},
+{ac:'#9a5b12',ach:'#744308',lt:'#fbf0dc',bg:'#fbf6ec',g1:'#7a4a1c',g2:'#b9791c',ring:'#c2410c',d:'🍂',n:'Сентябрь · золотая осень'},
+{ac:'#b5470f',ach:'#8a3409',lt:'#fdeadb',bg:'#fbf3ea',g1:'#7a1f2e',g2:'#d2691a',ring:'#d9a21b',d:'🎃',n:'Октябрь · багряная осень'},
+{ac:'#3f6670',ach:'#2e4c54',lt:'#e8eff0',bg:'#f3f5f5',g1:'#475569',g2:'#3f7f87',ring:'#d9962b',d:'🕯️',n:'Ноябрь · тишина'},
+{ac:'#1b6b4f',ach:'#14453d',lt:'#ecf7f1',bg:'#f6f4ee',g1:'#14453d',g2:'#1b4332',ring:'#f59e0b',d:'🎄',n:'Декабрь · зимняя сказка'}];
+let thp=ld('thp','auto');
+const thi=()=>thp==='off'?-1:(thp==='auto'?M:+thp);
+const ny=()=>thi()===11;
+const mixc=(a,b,p)=>{const h=s=>[1,3,5].map(k=>parseInt(s.slice(k,k+2),16)),A=h(a),B=h(b);return '#'+A.map((v,j)=>Math.round(v*(1-p)+B[j]*p).toString(16).padStart(2,'0')).join('')};
+function applyTheme(){const r=document.documentElement,i=thi(),ks=['--ac','--ach','--lt','--bg','--g1','--g2','--ring','--deco','--sh'];
+ if(i<0){r.removeAttribute('data-thm');ks.forEach(k=>r.style.removeProperty(k));return}
+ const t=THM[i],dk=matchMedia('(prefers-color-scheme:dark)').matches;r.setAttribute('data-thm','1');
+ const v=dk?{'--ac':mixc(t.ac,'#ffffff',.25),'--ach':mixc(t.ac,'#ffffff',.45),'--lt':mixc('#17243a',t.ac,.25),'--bg':mixc('#0f1a2b',t.ac,.1),'--sh':'none'}:{'--ac':t.ac,'--ach':t.ach,'--lt':t.lt,'--bg':t.bg,'--sh':'0 4px 20px -2px '+t.ac+'22'};
+ Object.assign(v,{'--g1':t.g1,'--g2':t.g2,'--ring':t.ring,'--deco':'"'+t.d+'"'});for(const k in v)r.style.setProperty(k,v[k])}
+const topH=t=>{const i=thi();return `<div class="top${i>=0?' nyb':''}"><h1>${i>=0?THM[i].d+' ':''}${t}</h1><div class="tb"><button class="ib sn" data-a="snow" title="Тема оформления">🎨</button><button class="ib" data-a="today">Сегодня</button></div>${ny()?snow():''}</div>`};
+function themeModal(){const cur=thp,b=(v,l)=>`<button class="thb ${String(cur)===String(v)?'on':''}" data-th="${v}">${l}</button>`;
+ openM(`<h3>Тема оформления</h3><p style="color:var(--mut);margin:4px 0 0;font-size:14px">Авто меняет тему вместе с месяцем календаря.</p><div class="thl">${b('auto','🔄 Авто (по месяцу)')}${b('off','🚫 Без темы')}${THM.map((t,i)=>b(i,t.d+' '+t.n)).join('')}</div>`)}
+const HOL={'01-01':['🎆','Año Nuevo'],'01-06':['👑','Día de Reyes'],'02-14':['💘','San Valentín'],'03-08':['💐','Día de la Mujer'],'03-20':['🌷','Начало весны (равноденствие)'],'04-23':['📚','Día del Libro'],'05-01':['🛠️','Día del Trabajo'],'06-21':['☀️','Начало лета (солнцестояние)'],'06-24':['🔥','Noche de San Juan'],'07-25':['🐚','Santiago Apóstol'],'08-15':['🌅','Asunción de la Virgen'],'09-23':['🍂','Начало осени (равноденствие)'],'10-12':['🇪🇸','Fiesta Nacional de España'],'10-31':['🎃','Halloween'],'11-01':['🕯️','Todos los Santos'],'12-06':['🇪🇸','Día de la Constitución'],'12-08':['⭐','Inmaculada Concepción'],'12-21':['❄️','Начало зимы (солнцестояние)'],'12-24':['🎄','Nochebuena'],'12-25':['🎁','Navidad'],'12-31':['🥂','Nochevieja']};
+const snow=()=>Array.from({length:14},(_,i)=>`<i class="flk" style="left:${(i*7+3)%96}%;animation-duration:${6+(i*3)%6}s;animation-delay:-${(i*2)%7}s;font-size:${10+(i%4)*3}px">❄</i>`).join('');
 function openM(h){md.innerHTML='<div class="ov"><div class="sheet">'+h+'</div></div>'}
 const closeM=()=>{md.innerHTML=''};
 function workModal(k){const r=wl[k]||{s:'F'};
- openM(`<h3>${fmt(k)}</h3><div class="seg" id="seg">${Object.keys(ST).map(s=>`<button data-s="${s}" class="${s===r.s?'on':''}">${ST[s][0]}</button>`).join('')}</div>
+ openM(`<h3>${fmt(k)}</h3>${hol(k)?`<div style="color:var(--ac);font-weight:600">${hol(k)[0]} ${hol(k)[1]}</div>`:''}<div class="seg" id="seg">${Object.keys(ST).map(s=>`<button data-s="${s}" class="${s===r.s?'on':''}">${ST[s][0]}</button>`).join('')}</div>
  <label id="hl" ${r.s==='P'?'':'hidden'}>Отработано часов<input id="h" type="number" step="0.5" min="0" max="24" inputmode="decimal" value="${r.h||''}"></label>
  <label>Причина / примечание<textarea id="r" rows="3" placeholder="Например: ушёл в 15:00 к врачу">${esc(r.r||'')}</textarea></label>
  <div class="row"><button class="btn gh" data-a="wreset" data-k="${k}">Сбросить</button><button class="btn" data-a="wsave" data-k="${k}">Сохранить</button></div>`)}
@@ -104,7 +224,7 @@ function evModal(id){const e=ev.find(x=>x.id===id)||{d:sel,o:'B',ad:false,r:''};
  <label>Напоминание<select id="rm"><option value="">Нет</option><option value="h" ${e.r==='h'?'selected':''}>За 1 час</option><option value="d" ${e.r==='d'?'selected':''}>За 1 день</option></select></label>
  <div class="row">${id?`<button class="btn gh" data-a="edel" data-id="${id}">Удалить</button>`:''}<button class="btn" data-a="esave" data-id="${id||''}">Сохранить</button></div>`)}
 const val=i=>document.getElementById(i);
-md.onclick=e=>{const t=e.target;if(t.classList.contains('ov'))return closeM();
+md.onclick=e=>{const t=e.target;if(t.classList.contains('ov'))return closeM();if(finModal(e))return;if(t.dataset.th!==undefined){thp=(t.dataset.th==='auto'||t.dataset.th==='off')?t.dataset.th:+t.dataset.th;sv('thp',thp);closeM();render();return}
  if(t.closest('#seg')&&t.dataset.s){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b===t));val('hl').hidden=t.dataset.s!=='P';return}
  if(t.closest('#own')&&t.dataset.o){document.querySelectorAll('#own button').forEach(b=>b.classList.toggle('on',b===t));return}
  if(t.id==='ad'){val('tm').hidden=t.checked;return}
@@ -116,10 +236,11 @@ md.onclick=e=>{const t=e.target;if(t.classList.contains('ov'))return closeM();
   const o={id:t.dataset.id||'e'+Date.now(),t:ti,d:val('d').value||sel,ad:val('ad').checked,s:val('s').value,e:val('e').value,o:document.querySelector('#own .on').dataset.o,r:val('rm').value,n:val('n').value.trim(),f:false};
   ev=ev.filter(x=>x.id!==o.id).concat(o);sv('ev',ev);sel=o.d;if(o.r&&window.Notification&&Notification.permission==='default')Notification.requestPermission();closeM();render()}
  if(a==='edel'){ev=ev.filter(x=>x.id!==t.dataset.id);sv('ev',ev);closeM();render()}};
-app.onclick=e=>{const pe=e.target.closest('[data-e]');if(pe){evModal(pe.dataset.e);return}const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+app.onclick=e=>{if(tab==='f'&&finClick(e))return;const pe=e.target.closest('[data-e]');if(pe){evModal(pe.dataset.e);return}const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
  if(t.dataset.t){tab=t.dataset.t;render()}
  else if(t.dataset.d){if(tab==='w')workModal(t.dataset.d);else{sel=t.dataset.d;render();evModal('')}}
  else if(t.dataset.e)evModal(t.dataset.e);
+ else if(a==='snow')themeModal()
  else if(a==='add')evModal('');
  else if(a==='today'){const n=new Date();Y=n.getFullYear();M=n.getMonth();sel=iso(n);render()}
  else if(a==='pv'||a==='nx'){M+=a==='pv'?-1:1;if(M<0){M=11;Y--}if(M>11){M=0;Y++}render()}};
